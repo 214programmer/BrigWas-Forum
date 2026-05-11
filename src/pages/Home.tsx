@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { store, Category, UserProfile } from '../lib/store';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { MessageSquare, FileText, User as UserIcon, Users, Trash2 } from 'lucide-react';
+import { MessageSquare, FileText, User as UserIcon, Users, Trash2, Plus, X } from 'lucide-react';
 import { AreaChart, Area, Tooltip, ResponsiveContainer } from 'recharts';
 
 const chartData = [
@@ -22,6 +22,11 @@ export const Home: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const { profile } = useAuth();
   
+  const [showCreateCat, setShowCreateCat] = useState(false);
+  const [newCatTitle, setNewCatTitle] = useState('');
+  const [newCatDesc, setNewCatDesc] = useState('');
+  const [newCatType, setNewCatType] = useState('main');
+
   useEffect(() => {
     const fetchHomeData = async () => {
       try {
@@ -57,6 +62,28 @@ export const Home: React.FC = () => {
       store.save();
       window.location.reload();
     }
+  };
+
+  const handleCreateCategory = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCatTitle.trim()) return;
+
+    const id = 'cat-' + Date.now();
+    const newCat: Category = {
+      id,
+      title: newCatTitle.trim(),
+      description: newCatDesc.trim(),
+      type: newCatType,
+      order: store.db.categories.length + 1
+    };
+
+    store.db.categories.push(newCat);
+    store.save();
+    setCategories(store.getCategories());
+    
+    setNewCatTitle('');
+    setNewCatDesc('');
+    setShowCreateCat(false);
   };
 
   if (loading) return <div className="text-gray-500 animate-pulse">Загрузка форума...</div>;
@@ -175,6 +202,14 @@ export const Home: React.FC = () => {
           </div>
         )}
 
+        {profile?.role === 'superadmin' && (
+          <div className="mb-6">
+            <button onClick={() => setShowCreateCat(true)} className="flex items-center px-4 py-2 bg-bw-red text-white rounded shadow-sm text-sm border border-[#c92f37] hover:bg-[#c92f37] transition-colors">
+              <Plus className="w-4 h-4 mr-2" /> Добавить категорию
+            </button>
+          </div>
+        )}
+
         {/* Category List */}
         {['main', 'faction', 'general'].map(type => renderSection(type))}
         
@@ -255,6 +290,70 @@ export const Home: React.FC = () => {
           </div>
         </div>
       </div>
+      
+      {/* Create Category Modal */}
+      {showCreateCat && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-[#1c1c1e] w-full max-w-md rounded-2xl border border-bw-border shadow-2xl p-6">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-bold text-white tracking-tight">Новая категория</h3>
+              <button 
+                onClick={() => setShowCreateCat(false)}
+                className="text-gray-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <form onSubmit={handleCreateCategory} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1.5">Тип раздела</label>
+                <select 
+                  value={newCatType}
+                  onChange={e => setNewCatType(e.target.value)}
+                  className="w-full bg-[#27272a] text-white rounded-lg px-4 py-2.5 border border-[#3f3f46] focus:border-bw-red focus:ring-1 focus:ring-bw-red/50 transition-all outline-none"
+                >
+                  <option value="main">Информационный раздел</option>
+                  <option value="faction">Государственные организации</option>
+                  <option value="general">Общение и обсуждения</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1.5">Название (Title)</label>
+                <input 
+                  type="text" 
+                  value={newCatTitle}
+                  onChange={e => setNewCatTitle(e.target.value)}
+                  placeholder="Например: Жалобы на игроков"
+                  required
+                  className="w-full bg-[#27272a] text-white rounded-lg px-4 py-2.5 border border-[#3f3f46] focus:border-bw-red focus:ring-1 focus:ring-bw-red/50 transition-all outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1.5">Описание (необязательно)</label>
+                <textarea 
+                  value={newCatDesc}
+                  onChange={e => setNewCatDesc(e.target.value)}
+                  placeholder="Коротко о том, что должно быть в этом разделе..."
+                  rows={3}
+                  className="w-full bg-[#27272a] text-white rounded-lg px-4 py-2.5 border border-[#3f3f46] focus:border-bw-red focus:ring-1 focus:ring-bw-red/50 transition-all outline-none resize-none"
+                />
+              </div>
+              
+              <div className="pt-2">
+                <button 
+                  type="submit"
+                  className="w-full bg-bw-red hover:bg-[#c92f37] text-white font-medium rounded-lg px-4 py-3 shadow border border-[#c92f37] transition-colors"
+                >
+                  Создать категорию
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
